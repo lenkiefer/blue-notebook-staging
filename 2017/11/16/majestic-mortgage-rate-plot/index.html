@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Majestic mortgage rate plot | Len Kiefer</title>
+<meta name="description" content="COME AND MAKE A MAJESTIC MORTGAGE RATE PLOT WITH ME. We&#39;ll use R to make a fun plot showing just how low mortgage rates in the U.S. are relative to historical averages.">
+<link rel="alternate" href="/blue-notebook-staging/feed/feed.xml" type="application/atom+xml" title="Len Kiefer">
+<link rel="stylesheet" href="/blue-notebook-staging/css/index.css">
+<script>
+// Light by default (per Len's preference); remember a visitor's toggle.
+(function () {
+  try {
+    var t = localStorage.getItem("theme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<a href="#skip" class="visually-hidden">Skip to main content</a>
+<header>
+  <a href="/blue-notebook-staging/" class="home-link">Len Kiefer</a>
+  <nav>
+    <h2 class="visually-hidden">Top level navigation menu</h2>
+    <ul class="nav">
+      <li class="nav-item"><a href="/blue-notebook-staging/blog/">Blog</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/essays/">Essays</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/gallery/">Gallery</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/post/">Archive</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/about/">About</a></li>
+      <li class="nav-item"><button id="theme-toggle" type="button" aria-label="Toggle light/dark theme">Dark</button></li>
+    </ul>
+  </nav>
+</header>
+<main id="skip">
+<article class="article">
+<h1>Majestic mortgage rate plot</h1>
+<ul class="post-metadata">
+  <li><time datetime="2017-11-16">16 November 2017</time></li>
+  <li><a href="/blue-notebook-staging/tags/r/" class="post-tag">R</a></li>
+  <li><a href="/blue-notebook-staging/tags/dataviz/" class="post-tag">dataviz</a></li>
+  <li><a href="/blue-notebook-staging/tags/mortgage/" class="post-tag">mortgage</a></li>
+  <li><a href="/blue-notebook-staging/tags/fun/" class="post-tag">fun</a></li>
+</ul>
+<p class="archive-note"><em>From the archive, 2015&ndash;2022 &mdash; this post is preserved at its original URL as part of the original lenkiefer.com. <a href="/blue-notebook-staging/post/">Browse the full archive</a>.</em></p>
+
+<div class="article-body">
+<p>COME AND MAKE A MAJESTIC MORTGAGE RATE PLOT WITH ME.</p>
+<p>We’ll use <a href="https://www.r-project.org/">R</a> to plot a few visualizations of mortgage rates.</p>
+<p>I recently gave a number of talks about the economic outlook and housing. One point I like to make is that <a href="../../../../2017/10/19/mortgage-rates-are-low/">mortgage rates are low</a>. I’ve shown this through a variety of visualizations. But one of my favorites looks like this:</p>
+<p><img src="/blue-notebook-staging/img/charts_nov_16_2017/pmms_joy_nov_16_2017.png" alt=""></p>
+<p><em>[Originally an animated chart, shown here as a static image.]</em></p>
+<p>Let’s make it.</p>
+<h1>Data</h1>
+<p>We’ll plot mortgage rates using the <a href="http://www.freddiemac.com/pmms/">Freddie Mac Primary Mortgage Market Survey</a>.</p>
+<p>We’ll get the mortgage rates data via the Saint Louis Federal Reserve’s <a href="https://fred.stlouisfed.org/">FRED</a> database. If you followed <a href="../../../../2017/04/11/fred-plot">my post</a> from back in April you know what we can do if we combine FRED with the <a href="https://cran.r-project.org/web/packages/quantmod/index.html">quantmod</a> package. It gets even easier if we use <a href="https://CRAN.R-project.org/package=tidyquant">tidyquant</a> like we did <a href="../../../../2017/09/18/a-tidyquant-um-of-solace/">here</a>.</p>
+<p>#####################################################################################
+## Load libraries ----  ##
+#####################################################################################
+library(tidyverse)
+library(readxl)
+library(tidyquant)
+library(tibbletime)
+library(ggridges)
+library(viridis)
+library(cowplot)
+library(ggbeeswarm)</p>
+<p>#####################################################################################
+## Get mortgage data ---- ##
+# Can also get direct here: http://www.freddiemac.com/pmms/docs/historicalweeklydata.xls
+#####################################################################################</p>
+<p>df&lt;- tq_get(&quot;MORTGAGE30US&quot;,get=&quot;economic.data&quot;,from=&quot;1971-04-01&quot;)
+knitr::kable(tail(df))</p>
+<table>
+<thead>
+<tr>
+<th>date</th>
+<th>price</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2017-10-12</td>
+<td>3.91</td>
+</tr>
+<tr>
+<td>2017-10-19</td>
+<td>3.88</td>
+</tr>
+<tr>
+<td>2017-10-26</td>
+<td>3.94</td>
+</tr>
+<tr>
+<td>2017-11-02</td>
+<td>3.94</td>
+</tr>
+<tr>
+<td>2017-11-09</td>
+<td>3.90</td>
+</tr>
+<tr>
+<td>2017-11-16</td>
+<td>3.95</td>
+</tr>
+</tbody>
+</table>
+<p>Our data is quite simple, with the date stored in <code>date</code> and the U.S. weekly average 30-year fixed mortgage rate in the <code>price</code> variable.</p>
+<h1>Plots</h1>
+<p>In order to make this plot we’ll use the <a href="https://CRAN.R-project.org/package=ggridges">ggridges</a> (formerly known as ggjoy) and <a href="https://CRAN.R-project.org/package=ggbeeswarm">ggbeeswarm</a> package along with <a href="https://CRAN.R-project.org/package=viridis">viridis</a> for the colors.</p>
+<p>df$year&lt;-year(df$date)
+df$yearf&lt;-as.factor(df$year)</p>
+<p>ggplot(data=filter(df, year(date)&gt;2009),
+aes(y=forcats::fct_reorder(yearf,-year),x=price,color=price,fill=..x..))+</p>
+<p>geom_density_ridges_gradient(rel_min_height=0.01,alpha=0.75)  +
+scale_fill_viridis(option=&quot;C&quot;,name=&quot;30-year fixed mortgage rate (%)&quot;)+
+scale_color_viridis(option=&quot;C&quot;)+
+guides(color=F)+
+geom_quasirandom(color=&quot;white&quot;,alpha=0.5,shape=21,size=1.1, groupOnX=F)+
+theme_ridges()+
+theme(legend.position=&quot;top&quot;,
+plot.caption=element_text(hjust=0),
+legend.key.width=unit(1.25,&quot;cm&quot;))+
+labs(x=&quot;30-year fixed mortgage rate&quot;,y=&quot;Year&quot;,
+title=&quot;Distribution of U.S. average weekly mortgage rates&quot;,
+subtitle=paste(&quot;through &quot;,as.character(max(df$date))),
+caption=&quot;@lenkiefer Source: Freddie Mac Primary Mortgage Market Survey&quot;)</p>
+<p><em>[Chart image lost in the site migration — original file: <code>11-16-2017-plot-1-1.png</code>]</em>
+lost-asset: post/2017-11-16-majestic-mortgage-rate-plot_files/figure-html/11-16-2017-plot-1-1.png</p>
+<p>This plot illustrates that by the standards of recent years, mortgage rates are low, but not super-low. However, if we zoom out and look at more history we will find rates are quite low.</p>
+<p>ggplot(data=df,
+aes(y=forcats::fct_reorder(yearf,-year),x=price,color=price,fill=..x..))+
+geom_density_ridges_gradient(rel_min_height=0.01,alpha=0.75)  +
+scale_fill_viridis(option=&quot;C&quot;,name=&quot;30-year fixed mortgage rate (%)&quot;)+
+scale_color_viridis(option=&quot;C&quot;)+
+guides(color=F)+
+geom_quasirandom(color=&quot;white&quot;,alpha=0.5,shape=21,size=1.1, groupOnX=F)+
+theme_ridges(font_size=10)+
+theme(legend.position=&quot;top&quot;,
+plot.caption=element_text(hjust=0),
+legend.key.width=unit(1.25,&quot;cm&quot;))+
+labs(x=&quot;30-year fixed mortgage rate&quot;,y=&quot;Year&quot;,
+title=&quot;Distribution of U.S. average weekly mortgage rates&quot;,
+subtitle=paste(&quot;through &quot;,as.character(max(df$date))),
+caption=&quot;@lenkiefer Source: Freddie Mac Primary Mortgage Market Survey&quot;)</p>
+<p><em>[Chart image lost in the site migration — original file: <code>11-16-2017-plot-2-1.png</code>]</em>
+lost-asset: post/2017-11-16-majestic-mortgage-rate-plot_files/figure-html/11-16-2017-plot-2-1.png</p>
+<p>This plot helps to illustrate just how low recent mortgage rates are relative to historical averages. Though the U.S. weekly average 30-year fixed mortgage hasn’t been above 5 percent since 2011, rates are extremely low by historical standards.</p>
+<h1>Animate it</h1>
+<p>This post wouldn’t really be fun, or at least not fun enough, if we didn’t animate the plot.</p>
+<p>mydir&lt;- YOURDIRECTORY # place you want to put images
+dlist&lt;-unique(df$date)  # list of dates
+N&lt;-length(dlist)        # length of dlist</p>
+<p># Function for plotting images
+myf.joy &lt;- function(i, imax=N)
+{
+file_path = paste0(mydir, &quot;plot-&quot;,5000+i ,&quot;.png&quot;)
+i&lt;-min(i,imax)
+g&lt;-
+ggplot(data=df,
+aes(y=forcats::fct_reorder(yearf,-year),x=rate,color=rate,fill=..x..))+
+geom_density_ridges_gradient(fill=NA,color=NA,alpha=0)+       # add transparent plot
+geom_density_ridges_gradient(data=filter(df, date&lt;=dlist[i]), #filter data
+rel_min_height=0.01,alpha=0.75)  +
+scale_fill_viridis(option=&quot;C&quot;,name=&quot;30-year fixed mortgage rate (%)&quot;)+
+scale_color_viridis(option=&quot;C&quot;)+
+guides(color=F)+
+geom_quasirandom(data=filter(df, date&lt;=dlist[i]),
+color=&quot;white&quot;,
+alpha=0.5,shape=21,size=1.1,
+groupOnX=F)+
+theme_ridges()+
+theme(legend.position=&quot;top&quot;,
+plot.caption=element_text(hjust=0),
+legend.key.width=unit(1.25,&quot;cm&quot;))+
+labs(x=&quot;30-year fixed mortgage rate&quot;,y=&quot;Year&quot;,
+title=&quot;Distribution of U.S. average weekly mortgage rates&quot;,
+subtitle=paste(&quot;through &quot;,as.character(dlist[i])),
+caption=&quot;@lenkiefer Source: Freddie Mac Primary Mortgage Market Survey&quot;)</p>
+<p>ggsave(file_path, g, width = 8, height = 6 , units = &quot;cm&quot;,scale=2)
+return(g)
+}</p>
+<p># animate, using (only using every 4th week here)
+purrr::map(c(seq(53,N,4), seq(N- N%%4,N), seq(N+1,N+10,1)), myf.joy)</p>
+<p>If you run this code, you’ll have a bunch of <em>.png</em> files in <code>YOURDIRECTORY</code> (replace with path to real directory). Then you can navigate to <code>YOURDIRECTORY</code> and run <code>magick convert -delay 10 loop -0 *.png majestic.gif</code>. Note you’ll need to have <a href="http://imagemagick.org/script/index.php">IMAGEMAGICK</a> for this to work.</p>
+<p>The <a href="https://CRAN.R-project.org/package=magick">magick</a> package for R looks like it could help here, but I haven’t quite figure it out yet. If I figure it out I’ll add a post telling you about it.</p>
+
+</div>
+<ul class="links-nextprev"><li class="links-nextprev-prev">&larr; Previous<br><a href="/blue-notebook-staging/2017/11/08/tour-of-u-s-metro-area-house-price-trends/">Tour of U.S. metro area house price trends</a></li><li class="links-nextprev-next">Next &rarr;<br><a href="/blue-notebook-staging/2017/11/22/housing-market-dataviz-week-of-november-22-2017/">Housing market dataviz: week of November 22, 2017</a></li>
+</ul>
+</article>
+
+</main>
+<footer>
+  <p>&copy; Len Kiefer. The archive (2015&ndash;2022) is preserved at its original URLs.<br>
+  <a href="/blue-notebook-staging/tags/">Tags</a> &middot; <a href="/blue-notebook-staging/contact/">Contact</a> &middot; <a href="/blue-notebook-staging/feed/feed.xml">Feed</a></p>
+</footer>
+<script>
+document.getElementById("theme-toggle").addEventListener("click", function () {
+  var el = document.documentElement;
+  var next = el.dataset.theme === "dark" ? "light" : "dark";
+  el.dataset.theme = next;
+  this.textContent = next === "dark" ? "Light" : "Dark";
+  try { localStorage.setItem("theme", next); } catch (e) {}
+});
+if (document.documentElement.dataset.theme === "dark") {
+  document.getElementById("theme-toggle").textContent = "Light";
+}
+</script>
+</body>
+</html>

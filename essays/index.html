@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Essays | Len Kiefer</title>
+<meta name="description" content="Longer pieces, written to be read slowly.">
+<link rel="alternate" href="/blue-notebook-staging/feed/feed.xml" type="application/atom+xml" title="Len Kiefer">
+<link rel="stylesheet" href="/blue-notebook-staging/css/index.css">
+<script>
+// Light by default (per Len's preference); remember a visitor's toggle.
+(function () {
+  try {
+    var t = localStorage.getItem("theme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<a href="#skip" class="visually-hidden">Skip to main content</a>
+<header>
+  <a href="/blue-notebook-staging/" class="home-link">Len Kiefer</a>
+  <nav>
+    <h2 class="visually-hidden">Top level navigation menu</h2>
+    <ul class="nav">
+      <li class="nav-item"><a href="/blue-notebook-staging/blog/">Blog</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/essays/">Essays</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/gallery/">Gallery</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/post/">Archive</a></li>
+      <li class="nav-item"><a href="/blue-notebook-staging/about/">About</a></li>
+      <li class="nav-item"><button id="theme-toggle" type="button" aria-label="Toggle light/dark theme">Dark</button></li>
+    </ul>
+  </nav>
+</header>
+<main id="skip">
+<h1>Essays</h1>
+<p class="prose">Longer pieces, written to be read slowly.</p>
+
+<ul class="postlist">
+
+  <li class="postlist-item">
+    <a href="/blue-notebook-staging/essays/rebooting-curiosity/" class="postlist-link">Rebooting Curiosity</a>
+    <time class="postlist-date" datetime="2026-12-07">7 December 2026</time>
+    <p>An old blog, some very new tools, and the pleasure of making things again.</p>
+  </li>
+
+</ul>
+
+
+</main>
+<footer>
+  <p>&copy; Len Kiefer. The archive (2015&ndash;2022) is preserved at its original URLs.<br>
+  <a href="/blue-notebook-staging/tags/">Tags</a> &middot; <a href="/blue-notebook-staging/contact/">Contact</a> &middot; <a href="/blue-notebook-staging/feed/feed.xml">Feed</a></p>
+</footer>
+<script>
+document.getElementById("theme-toggle").addEventListener("click", function () {
+  var el = document.documentElement;
+  var next = el.dataset.theme === "dark" ? "light" : "dark";
+  el.dataset.theme = next;
+  this.textContent = next === "dark" ? "Light" : "Dark";
+  try { localStorage.setItem("theme", next); } catch (e) {}
+});
+if (document.documentElement.dataset.theme === "dark") {
+  document.getElementById("theme-toggle").textContent = "Light";
+}
+</script>
+</body>
+</html>
